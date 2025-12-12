@@ -1,5 +1,5 @@
 {
-  "app": "python app.py",
+  "app": "python lambda_layer.py && python app.py",
   "watch": {
     "include": [
       "**"

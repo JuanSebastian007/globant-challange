@@ -1,58 +1,47 @@
+# Template Public API
 
-# Welcome to your CDK Python project!
+AWS CDK infrastructure for a public API Gateway with Lambda backend using FastAPI.
 
-This is a blank project for CDK development with Python.
+## Architecture
 
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+- **API Gateway**: Regional public endpoint using DeltaSpecApi (UNAUTHENTICATED mode)
+- **Lambda**: Python 3.13 with FastAPI via Mangum
+- **Lambda Layer**: Dependencies from `lib/layers/api/`
+- **OpenAPI Spec**: `assets/api-spec.yaml`
 
-This project is set up like a standard Python project.  The initialization
-process also creates a virtualenv within this project, stored under the `.venv`
-directory.  To create the virtualenv it assumes that there is a `python3`
-(or `python` for Windows) executable in your path with access to the `venv`
-package. If for any reason the automatic creation of the virtualenv fails,
-you can create the virtualenv manually.
+## Setup
 
-To manually create a virtualenv on MacOS and Linux:
-
-```
-$ python -m venv .venv
-```
-
-After the init process completes and the virtualenv is created, you can use the following
-step to activate your virtualenv.
-
-```
-$ source .venv/bin/activate
+```bash
+python -m venv .venv
+.venv\Scripts\activate.bat  # Windows
+source .venv/bin/activate   # Linux/macOS
+pip install -r requirements.txt
 ```
 
-If you are a Windows platform, you would activate the virtualenv like this:
+Configure account IDs in `configs/config.py`.
 
-```
-% .venv\Scripts\activate.bat
-```
+## Deployment
 
-Once the virtualenv is activated, you can install the required dependencies.
-
-```
-$ pip install -r requirements.txt
+```bash
+cdk deploy --context stage=dev   # Development
+cdk deploy --context stage=si    # System Integration
+cdk deploy --context stage=prod  # Production
 ```
 
-At this point you can now synthesize the CloudFormation template for this code.
+## Endpoints
 
-```
-$ cdk synth
-```
+- `GET /health` → `{"status": "PASS"}`
 
-To add additional dependencies, for example other CDK libraries, just add
-them to your `setup.py` file and rerun the `pip install -r requirements.txt`
-command.
+## Development
 
-## Useful commands
+**Add endpoints:** Edit `src/app/main.py` and `assets/api-spec.yaml`  
+**CDK dependencies:** `requirements.txt`  
+**Lambda dependencies:** `lib/layers/api/requirements.txt`
 
- * `cdk ls`          list all stacks in the app
- * `cdk synth`       emits the synthesized CloudFormation template
- * `cdk deploy`      deploy this stack to your default AWS account/region
- * `cdk diff`        compare deployed stack with current state
- * `cdk docs`        open CDK documentation
+## DeltaSpecApi
 
-Enjoy!
+Uses Delta's `DeltaSpecApi` construct:
+- OpenAPI-based API definition
+- UNAUTHENTICATED mode for public access
+- Regional endpoint deployment
+- Built-in Delta infrastructure standards
