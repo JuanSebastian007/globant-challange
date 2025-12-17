@@ -15,7 +15,6 @@ from aws_cdk import (
 )
 from constructs import Construct
 from configs.config import StageConfig
-from delta.aws_cdk_lib.aws import DeltaSpecApi, DeltaAuthMode
 
 
 @dataclass
@@ -69,6 +68,31 @@ class ApiStack(Stack):
                 )
             ]
         )
+
+        # Add inline policy for RDS PostgreSQL access
+        execution_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "rds-db:connect"
+                ],
+                resources=[
+                    f"arn:aws:rds-db:{self.config.region}:{self.account}:db-user/*/*"
+                ]
+            )
+        )
+
+        # Add inline policy for Secrets Manager access
+        execution_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "secretsmanager:GetSecretValue",
+                    "secretsmanager:DescribeSecret"
+                ],
+                resources=[
+                    f"arn:aws:secretsmanager:{self.config.region}:{self.account}:secret:*"
+                ]
+            )
+        )
         
         # Create Lambda layer
         api_layer = lambda_.LayerVersion(
@@ -86,8 +110,8 @@ class ApiStack(Stack):
             handler="lambda_function.lambda_handler",
             code=lambda_.Code.from_asset("src"),
             function_name=f"{self.prefix}-api-{self.suffix}",
-            timeout=Duration.seconds(30),
-            memory_size=256,
+            timeout=Duration.seconds(900),
+            memory_size=3008,
             role=execution_role,
             layers=[api_layer],
             environment={
@@ -97,35 +121,34 @@ class ApiStack(Stack):
         
         return api_lambda
 
-    def _create_api_gateway(self) -> DeltaSpecApi:
-        """Create API Gateway using DeltaSpecApi."""
-        
+    def _create_api_gateway(self) -> apigateway.RestApi:
+        """Create API Gateway using aws_apigateway.RestApi."""
+
         # Load and render OpenAPI spec
         integration_definition = {
             "ApiLambdaARN": self.api_lambda.function_arn
         }
-        
+
         current_dir = Path(__file__).parent.parent.parent.resolve()
         spec_file_path = os.path.join(current_dir, "assets", "api-spec.yaml")
-        
+
         rest_open_api_spec = self._load_and_render_spec(
             integration_definition, spec_file_path
         )
-        
-        # Create DeltaSpecApi
-        api = DeltaSpecApi(
+
+        # Create API Gateway from OpenAPI spec
+        api = apigateway.SpecRestApi(
             self,
             f"{self.prefix}-api-gw-{self.suffix}",
             api_definition=apigateway.ApiDefinition.from_inline(rest_open_api_spec),
             rest_api_name=f"{self.prefix}-api-{self.suffix}",
-            end_point_type=apigateway.EndpointType.REGIONAL,
-            authentication_mode=DeltaAuthMode.UNAUTHENTICATED,
-            api_domain_name=self.config.domain_name,
             description=f"API Gateway for {self.prefix}",
-            aws_region=self.config.region,
             deploy=True,
+            endpoint_configuration={
+                "types": [apigateway.EndpointType.REGIONAL]
+            },
         )
-        
+
         # Grant API Gateway permission to invoke Lambda
         self.api_lambda.add_permission(
             f"{self.prefix}-apigw-invoke-{self.suffix}",
@@ -133,7 +156,7 @@ class ApiStack(Stack):
             action="lambda:InvokeFunction",
             source_arn=f"arn:aws:execute-api:{self.config.region}:{self.account}:{api.rest_api_id}/*/*"
         )
-        
+
         return api
 
     @staticmethod

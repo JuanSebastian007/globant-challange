@@ -23,3 +23,61 @@ paths:
         httpMethod: POST
         type: aws_proxy
         passthroughBehavior: when_no_match
+  /upload_csv:
+    post:
+      summary: Upload and process a CSV file
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                table_name:
+                  type: string
+      responses:
+        '200':
+          description: Successful upload
+        '400':
+          description: Validation error
+        '500':
+          description: Internal server error
+      x-amazon-apigateway-integration:
+        uri: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/{{ApiLambdaARN}}/invocations
+        httpMethod: POST
+        type: aws_proxy
+        passthroughBehavior: when_no_match
+  /employees_by_quarter:
+    get:
+      summary: Generate a CSV report of employees by quarter
+      responses:
+        '200':
+          description: CSV report
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+      x-amazon-apigateway-integration:
+        uri: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/{{ApiLambdaARN}}/invocations
+        httpMethod: POST
+        type: aws_proxy
+        passthroughBehavior: when_no_match
+  /departments_above_avg:
+    get:
+      summary: Generate a CSV report of departments with above-average hires
+      responses:
+        '200':
+          description: CSV report
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+      x-amazon-apigateway-integration:
+        uri: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/{{ApiLambdaARN}}/invocations
+        httpMethod: POST
+        type: aws_proxy
+        passthroughBehavior: when_no_match

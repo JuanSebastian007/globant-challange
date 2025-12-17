@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: globant
+      DATABASE_PASSWORD: globant
+      DATABASE_NAME: globant_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: globant
+      POSTGRES_PASSWORD: globant
+      POSTGRES_DB: globant_db
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U globant"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

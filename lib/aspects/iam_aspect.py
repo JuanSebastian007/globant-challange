@@ -22,7 +22,7 @@ class IamRoleAspect:
 
     def __init__(self, stack_prefix: str) -> None:
         account = Aws.ACCOUNT_ID
-        self.prefix = f"delegate-admin-{stack_prefix}-"
+        self.prefix = f"cdk-role-{stack_prefix}-"
         # Permissions boundary applied to every role visited by this aspect
         self.permissions_boundary_arn = (
             f"arn:aws:iam::{account}:policy/cft-developer-boundary-policy"
@@ -81,8 +81,6 @@ class IamRoleAspect:
         in the construct tree. It targets the following CloudFormation
         resource types:
           - AWS::IAM::Role (applies RoleName and PermissionsBoundary)
-          - AWS::IAM::InstanceProfile (applies InstanceProfileName)
-          - AWS::IAM::ManagedPolicy (applies ManagedPolicyName)
 
         Args:
             node (Construct): The construct being visited.
@@ -99,21 +97,4 @@ class IamRoleAspect:
             role_name = self._resolve_resource_name(cfn_role, "role_name")
             final_role_name = self._prefix_and_truncate(role_name, max_len=64)
             cfn_role.add_property_override("RoleName", final_role_name)
-            cfn_role.add_property_override("PermissionsBoundary", self.permissions_boundary_arn)
-            return
-
-        # Instance profiles
-        if node.cfn_resource_type == iam.CfnInstanceProfile.CFN_RESOURCE_TYPE_NAME:
-            cfn_profile = cast(iam.CfnInstanceProfile, node)
-            profile_name = self._resolve_resource_name(cfn_profile, "instance_profile_name")
-            final_profile_name = self._prefix_and_truncate(profile_name, max_len=128)
-            cfn_profile.add_property_override("InstanceProfileName", final_profile_name)
-            return
-
-        # Managed policies
-        if node.cfn_resource_type == iam.CfnManagedPolicy.CFN_RESOURCE_TYPE_NAME:
-            cfn_policy = cast(iam.CfnManagedPolicy, node)
-            policy_name = self._resolve_resource_name(cfn_policy, "managed_policy_name")
-            final_policy_name = self._prefix_and_truncate(policy_name, max_len=128)
-            cfn_policy.add_property_override("ManagedPolicyName", final_policy_name)
             return

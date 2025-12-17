@@ -44,8 +44,8 @@ def run_platform_script(layer_path, script_template):
         temp_script += '.sh'
         with open(temp_script, 'w') as f:
             f.write(content)
-        os.chmod(temp_script, 0o500)
-
+        os.chmod(temp_script, 0o755)
+        
         try:
             result = subprocess.run(['bash', temp_script], 
                                   capture_output=True, text=True, check=True)

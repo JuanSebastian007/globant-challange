@@ -4,7 +4,6 @@ from typing import cast
 from aws_cdk import (
     App,
     Aspects,
-    DefaultStackSynthesizer,
     Environment,
     IAspect,
     Tags,
@@ -19,6 +18,7 @@ from lib.stacks.api_stack import (
     ApiStackProps,
     ApiStack,
 )
+from lib.stacks.rds_db_postgres import RdsPostgresStack, RdsPostgresStackProps
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -42,32 +42,6 @@ env = Environment(
 STACK_PREFIX = f"{stage_config.domain_name}-api-{context_stage}"
 logger.info("StagePrefix: %s", STACK_PREFIX)
 
-# -------------- Synthesizer --------------------
-QUALIFIER = "cdkv2"
-stack_synthesizer = DefaultStackSynthesizer(
-    deploy_role_arn=(
-        f"arn:${{AWS::Partition}}:iam::${{AWS::AccountId}}:role/"
-        f"delegate-admin-{QUALIFIER}-dr-${{AWS::Region}}"
-    ),
-    file_asset_publishing_role_arn=(
-        f"arn:${{AWS::Partition}}:iam::${{AWS::AccountId}}:role/"
-        f"delegate-admin-{QUALIFIER}-fpr-${{AWS::Region}}"
-    ),
-    cloud_formation_execution_role=(
-        f"arn:${{AWS::Partition}}:iam::${{AWS::AccountId}}:role/"
-        f"delegate-admin-{QUALIFIER}-cer-${{AWS::Region}}"
-    ),
-    image_asset_publishing_role_arn=(
-        f"arn:${{AWS::Partition}}:iam::${{AWS::AccountId}}:role/"
-        f"delegate-admin-{QUALIFIER}-ipr-${{AWS::Region}}"
-    ),
-    lookup_role_arn=(
-        f"arn:${{AWS::Partition}}:iam::${{AWS::AccountId}}:role/"
-        f"delegate-admin-{QUALIFIER}-lr-${{AWS::Region}}"
-    ),
-    qualifier=QUALIFIER,
-)
-
 # -------------- Stacks --------------------
 api_stack = ApiStack(
     app,
@@ -79,13 +53,32 @@ api_stack = ApiStack(
         f"{stage_config.environment}-template-api-{context_stage}"
     ),
     env=env,
-    synthesizer=stack_synthesizer,
     props=ApiStackProps(
         stack_prefix=STACK_PREFIX,
         stack_suffix=context_stage,
         stage_config=stage_config,
     ),
     description="Template API Gateway Infrastructure",
+    tags=stage_config.resource_tags,
+)
+
+# Add RDS Postgres Stack
+RdsPostgresStack(
+    app,
+     (
+        f"{stage_config.environment}-{stage_config.region}-"
+        f"DatabaseAPIStack-{context_stage}"
+    ),
+    stack_name=(
+        f"{stage_config.environment}-database-template-api-{context_stage}"
+    ),
+    env=env,
+    props=RdsPostgresStackProps(
+        stack_prefix=STACK_PREFIX,
+        stack_suffix=context_stage,
+        stage_config=stage_config,
+    ),
+    description="Database Stack for Template API",
     tags=stage_config.resource_tags,
 )
 

@@ -10,3 +10,5 @@ asyncpg==0.30.0
 databases==0.9.0
 psycopg2-binary==2.9.11
 boto3==1.40.38
+pandas
+python-multipart
